@@ -43,6 +43,22 @@ def find_available_port(start_port: int, max_attempts: int = 100) -> int:
     )
 
 
+CONTENT_SECURITY_POLICY = "; ".join(
+    [
+        "default-src 'none'",
+        "script-src 'self' https://esm.sh",
+        "style-src 'self'",
+        "img-src 'self' data: blob:",
+        "object-src blob:",
+        "frame-src blob:",
+        "connect-src 'self'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+    ]
+)
+
+
 class RangeRequestHandler(SimpleHTTPRequestHandler):
     """HTTP handler with support for Range requests (partial content) and REST API."""
 
@@ -55,6 +71,12 @@ class RangeRequestHandler(SimpleHTTPRequestHandler):
         if self.static_dir:
             kwargs["directory"] = str(self.static_dir)
         super().__init__(*args, **kwargs)
+
+    def end_headers(self):
+        """Send the security headers on every response, then end the headers."""
+        self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
 
     def do_GET(self):
         """Handle GET requests with range support and API endpoints."""
