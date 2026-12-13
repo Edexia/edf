@@ -232,6 +232,19 @@ class TestRangeRequestHandler:
             handler.do_GET()
             mock_super.assert_called_once()
 
+    def test_every_response_carries_the_content_security_policy(self):
+        """end_headers adds a CSP that allows no inline script before ending the headers."""
+        handler = self._create_handler()
+        del handler.end_headers
+
+        with patch.object(RangeRequestHandler.__bases__[0], "end_headers") as mock_super:
+            handler.end_headers()
+            mock_super.assert_called_once()
+
+        policy = dict(c.args for c in handler.send_header.call_args_list)["Content-Security-Policy"]
+        assert "script-src 'self' https://esm.sh;" in policy
+        assert "unsafe-inline" not in policy
+
     def test_serve_edf_file_not_found(self, tmp_path):
         """serve_edf_file with missing file returns 404."""
         handler = self._create_handler(edf_path=tmp_path / "nonexistent.edf")
